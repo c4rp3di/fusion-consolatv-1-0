@@ -67,6 +67,12 @@ class MainActivity : Activity() {
                 "dumpsys package com.termux | grep -iE 'versionName|Abi'; " +
                 "logcat -d -b crash | tail -n 60")
         }
+        boton("WebView") {
+            ejecutar("getprop ro.build.type; getprop ro.build.tags; getprop ro.product.cpu.abilist; " +
+                "dumpsys webviewupdate; " +
+                "for p in com.android.webview com.google.android.webview; do echo \"== \$p\"; " +
+                "pm path \$p; dumpsys package \$p | grep versionName; done")
+        }
         boton("Detener") { iniciarShell(esRoot) }
         boton("Limpiar") { salida.text = "" }
 

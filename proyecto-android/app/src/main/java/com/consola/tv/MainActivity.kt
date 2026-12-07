@@ -2,8 +2,9 @@ package com.consola.tv
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
+import android.content.Context
 import android.content.pm.PackageManager
+import android.view.inputmethod.InputMethodManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
@@ -85,7 +86,6 @@ class MainActivity : Activity() {
                 "df -h /product /system; cmd overlay list | grep -i webview; ls /product/overlay /data/adb")
         }
         boton("Firma WebView") { guardarFirma() }
-        boton("Probar overlay") { probarOverlay() }
         boton("Usar Google") {
             ejecutar("cmd webviewupdate set-webview-implementation com.google.android.webview; " +
                 "dumpsys webviewupdate")
@@ -108,6 +108,8 @@ class MainActivity : Activity() {
             setHintTextColor(Color.GRAY)
             typeface = Typeface.MONOSPACE
             setSingleLine()
+            isFocusableInTouchMode = true
+            setOnClickListener { mostrarTeclado() }
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             setOnEditorActionListener { _, _, evento ->
@@ -121,6 +123,12 @@ class MainActivity : Activity() {
         raiz.addView(entrada, LinearLayout.LayoutParams(-1, -2))
         setContentView(raiz)
         entrada.requestFocus()
+    }
+
+    private fun mostrarTeclado() {
+        entrada.requestFocus()
+        val teclado = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        teclado.showSoftInput(entrada, InputMethodManager.SHOW_FORCED)
     }
 
     private fun enviar() {
@@ -228,42 +236,6 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             escribir("\nNo se pudo guardar la firma: ${e.message}\n")
         }
-    }
-
-    private fun probarOverlay() {
-        if (!esRoot) {
-            escribir("\nPulsa primero Root\n")
-            return
-        }
-        val descargas = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val apk = descargas.listFiles()
-            ?.filter {
-                it.name.endsWith(".apk", true) &&
-                    packageManager.getPackageArchiveInfo(it.path, 0)?.packageName ==
-                    "com.consola.overlaywebview"
-            }
-            ?.maxByOrNull { it.lastModified() }
-        if (apk == null) {
-            escribir("\nNo encuentro el APK del overlay en Descargas (¿has aceptado Permisos?)\n")
-            return
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Probar overlay")
-            .setMessage("La pantalla se pondrá en negro y Android reiniciará la interfaz. " +
-                "Si en 3 minutos no vuelve, desenchufa la caja.")
-            .setPositiveButton("Probar") { _, _ ->
-                try {
-                    val copia = File(filesDir, "overlay.apk")
-                    apk.copyTo(copia, true)
-                    val guion = File(filesDir, "probar.sh")
-                    assets.open("probar.sh").use { e -> guion.outputStream().use { e.copyTo(it) } }
-                    ejecutar("nsenter -t 1 -m sh ${guion.absolutePath} ${copia.absolutePath}")
-                } catch (e: Exception) {
-                    escribir("\nError: ${e.message}\n")
-                }
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
     }
 
     private fun pedirPermisos() {

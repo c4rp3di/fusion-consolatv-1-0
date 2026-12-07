@@ -7,6 +7,10 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.util.Base64
+import java.io.File
+import java.security.MessageDigest
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
@@ -79,6 +83,7 @@ class MainActivity : Activity() {
                 "dyn=$(getprop ro.boot.dynamic_partitions); grep -E ' (/|/product|/system) ' /proc/mounts; " +
                 "df -h /product /system; cmd overlay list | grep -i webview; ls /product/overlay /data/adb")
         }
+        boton("Firma WebView") { guardarFirma() }
         boton("Detener") { iniciarShell(esRoot) }
         boton("Limpiar") { salida.text = "" }
 
@@ -198,6 +203,25 @@ class MainActivity : Activity() {
             salida.text = salida.text.takeLast(40000)
         }
         scroll.post { scroll.scrollTo(0, salida.height) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun guardarFirma() {
+        try {
+            val info = packageManager.getPackageInfo(
+                "com.google.android.webview", PackageManager.GET_SIGNATURES)
+            val cert = info.signatures!![0].toByteArray()
+            val huella = MessageDigest.getInstance("SHA-256").digest(cert)
+                .joinToString(":") { "%02X".format(it) }
+            val destino = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                "firma-webview.txt")
+            destino.writeText("version=${info.versionName}\nsha256=$huella\n" +
+                "firma=${Base64.encodeToString(cert, Base64.NO_WRAP)}\n")
+            escribir("\nGuardado en ${destino.absolutePath}\nSHA-256: $huella\n")
+        } catch (e: Exception) {
+            escribir("\nNo se pudo guardar la firma: ${e.message}\n")
+        }
     }
 
     private fun pedirPermisos() {

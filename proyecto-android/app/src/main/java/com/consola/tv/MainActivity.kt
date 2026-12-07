@@ -73,6 +73,12 @@ class MainActivity : Activity() {
                 "for p in com.android.webview com.google.android.webview; do echo \"== \$p\"; " +
                 "pm path \$p; dumpsys package \$p | grep versionName; done")
         }
+        boton("Analizar") {
+            ejecutar("id; echo SU: $(which su) $(su -v 2>&1); echo MAGISK: $(magisk -V 2>&1); " +
+                "getenforce; echo BOOT: $(getprop ro.boot.verifiedbootstate) locked=$(getprop ro.boot.flash.locked) " +
+                "dyn=$(getprop ro.boot.dynamic_partitions); grep -E ' (/|/product|/system) ' /proc/mounts; " +
+                "df -h /product /system; cmd overlay list | grep -i webview; ls /product/overlay /data/adb")
+        }
         boton("Detener") { iniciarShell(esRoot) }
         boton("Limpiar") { salida.text = "" }
 

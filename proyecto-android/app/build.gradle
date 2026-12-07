@@ -26,8 +26,8 @@ android {
         minSdk 21
         // 28 a propósito: permite ejecutar binarios propios y el almacenamiento clásico
         targetSdk 28
-        versionCode 4
-        versionName '1.5'
+        versionCode 5
+        versionName '1.6'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
